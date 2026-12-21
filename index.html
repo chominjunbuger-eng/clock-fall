@@ -371,6 +371,24 @@ const upgrades = [
 
 
 function openShop() {
+  if (!$("shopBackFixed")) {
+  const back = document.createElement("button");
+  back.id = "shopBackFixed";
+  back.textContent = "← 돌아가기";
+  back.onclick = () => openMenu();
+  back.style.cssText = `
+    position:absolute;
+    top:8px;
+    left:10px;
+    width:auto;
+    padding:8px 14px;
+    font-size:13px;
+    background:#7652dc;
+    color:white;
+    z-index:100;
+  `;
+  $("shop").prepend(back);
+}
   playing = false;
   hideScreens();
   $("shop").classList.remove("hidden");
