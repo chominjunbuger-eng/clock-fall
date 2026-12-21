@@ -1694,11 +1694,21 @@ function renderTitleMenu(){
         text-align:center;
       ">
         <div style="font-size:32px">🔒</div>
-        <h3>???</h3>
-        <p style="
-          color:#969aaf;
-          font-size:13px;
-        ">숨겨진 조건을 달성하세요.</p>
+        <h3 style="color:#ffda65;">
+  ✦ 시계부엉이 ✦
+</h3>
+
+<p style="color:#c5c9db;font-size:14px;">
+  획득 조건: 500콤보 달성
+</p>
+
+<p style="color:#82e8a2;font-size:14px;font-weight:bold;">
+  특수 능력: 획득 점수 1.1배
+</p>
+
+<p style="color:#969aaf;font-size:12px;">
+  🔒 미해금
+</p>
       </div>
     `;
   }
@@ -1762,6 +1772,47 @@ openMenu=function(){
 };
 
 installTitleButton();
+
+/* TITLE PASSIVE ABILITY */
+
+function getTitleMultiplier(){
+
+  const unlocked = localStorage.getItem(
+    "clockfall_secret_title"
+  ) === "true";
+
+  const equipped = localStorage.getItem(
+    "clockfall_equipped_title"
+  );
+
+  if(unlocked && equipped === "시계부엉이"){
+    return 1.1;
+  }
+
+  return 1;
+}
+
+const collectTitleAbility = collect;
+
+collect = function(o){
+
+  const beforeScore = score;
+
+  collectTitleAbility(o);
+
+  const gainedScore = score - beforeScore;
+
+  if(gainedScore > 0){
+
+    const multiplier = getTitleMultiplier();
+
+    const bonus = Math.round(
+      gainedScore * (multiplier - 1)
+    );
+
+    score += bonus;
+  }
+};
   
 openMenu();
 requestAnimationFrame(loop);
