@@ -1392,6 +1392,137 @@ finishGame = function() {
   comboHUD.style.display="none";
 };
 
+
+/* CLOCK FALL - SECRET TITLE SYSTEM */
+
+const TITLE_COMBO = 500;
+const TITLE_NAME = "시계부엉이";
+const TITLE_SAVE_KEY = "clockfall_secret_title";
+
+let titleUnlocked =
+  localStorage.getItem(TITLE_SAVE_KEY) === "true";
+
+let titleNoticeTime = 0;
+
+const titleNotice = document.createElement("div");
+
+titleNotice.style.cssText = `
+  position:fixed;
+  top:35%;
+  left:50%;
+  transform:translateX(-50%);
+  text-align:center;
+  color:#ffdf70;
+  font-size:26px;
+  font-weight:900;
+  text-shadow:0 0 20px #ffb300,0 3px 5px #000;
+  pointer-events:none;
+  z-index:9999;
+  display:none;
+`;
+
+titleNotice.innerHTML = `
+  <div style="font-size:48px">🦉</div>
+  <div>이스터에그 달성!</div>
+  <div style="font-size:20px;margin-top:10px">
+    ✦ 시계부엉이 ✦
+  </div>
+  <div style="font-size:13px;margin-top:8px">
+    특별 칭호를 획득했습니다!
+  </div>
+`;
+
+document.body.appendChild(titleNotice);
+
+function unlockSecretTitle() {
+
+  if(titleUnlocked) return;
+
+  titleUnlocked = true;
+
+  localStorage.setItem(
+    TITLE_SAVE_KEY,
+    "true"
+  );
+
+  titleNotice.style.display = "block";
+  titleNoticeTime = 4;
+
+  refreshSecretTitle();
+}
+
+const titleCollectOriginal = collect;
+
+collect = function(o) {
+
+  titleCollectOriginal(o);
+
+  if(combo >= TITLE_COMBO){
+    unlockSecretTitle();
+  }
+};
+
+const titleUpdateOriginal = update;
+
+update = function(dt){
+
+  titleUpdateOriginal(dt);
+
+  if(titleNoticeTime > 0){
+
+    titleNoticeTime -= dt;
+
+    if(titleNoticeTime <= 0){
+      titleNotice.style.display = "none";
+    }
+  }
+};
+
+const titleStyle = document.createElement("style");
+
+titleStyle.textContent = `
+  .secret-player-title {
+    color:#ffda65;
+    font-size:15px;
+    font-weight:900;
+    text-align:center;
+    margin:6px 0;
+    letter-spacing:1px;
+    text-shadow:0 0 12px #ffb30088;
+    animation:titleGlow 2s infinite alternate;
+  }
+
+  @keyframes titleGlow {
+    from {
+      text-shadow:0 0 5px #ffb30066;
+    }
+    to {
+      text-shadow:0 0 18px #ffb300;
+    }
+  }
+`;
+
+document.head.appendChild(titleStyle);
+
+function refreshSecretTitle(){
+
+  document.querySelectorAll(
+    "[data-secret-title]"
+  ).forEach(el => {
+
+    el.className = "secret-player-title";
+
+    el.textContent = titleUnlocked
+      ? "✦ " + TITLE_NAME + " ✦"
+      : "";
+
+    el.style.display = titleUnlocked
+      ? "block"
+      : "none";
+  });
+}
+
+refreshSecretTitle();
   
 openMenu();
 requestAnimationFrame(loop);
