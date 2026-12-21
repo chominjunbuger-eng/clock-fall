@@ -329,17 +329,6 @@ function upgradeCost(level) {
   return Math.round(30 * Math.pow(1.15, level));
 }
 
-const upgrades = [
-  {key:"health",name:"❤️ 최대 체력"},
-  {key:"multiplier",name:"⭐ 점수 배율"},
-  {key:"drop",name:"🦉 특수 아이템 등장률"}
-];
-
-function openShop() {
-  playing = false;
-  hideScreens();
-  $("shop").classList.remove("hidden");
- data.coinGain = data.coinGain ?? 0;
 
 const upgrades = [
   {key:"health",name:"❤️ 최대 체력"},
@@ -347,21 +336,38 @@ const upgrades = [
   {key:"drop",name:"🦉 특수 아이템 등장률"},
   {key:"coinGain",name:"🪙 코인 획득량"}
 ];
+
+
+function openShop() {
+  playing = false;
+  hideScreens();
+  $("shop").classList.remove("hidden");
+
+  data.coinGain = data.coinGain ?? 0;
+
+  $("shopCoins").textContent = data.coins;
+
+  $("upgradeList").innerHTML = upgrades.map(u => {
+    const lv = data[u.key] ?? 0;
+    const cost = upgradeCost(lv);
+
+    return `
       <div class="panel" style="padding:10px;margin:8px 0">
         <b>${u.name}</b>
-        <p style="margin:5px">LV. ${lv} / 10</p>
+        <p style="margin:5px">LV. ${lv} / 50</p>
         <button onclick="upgrade('${u.key}')"
-          ${lv>=10 || data.coins<cost ? "disabled style='opacity:.45'" : ""}>
-          ${lv>=10 ? "MAX" : "강화 · 🪙 "+cost}
+          ${lv>=50 || data.coins<cost ? "disabled style='opacity:.45'" : ""}>
+          ${lv>=50 ? "MAX" : "강화 · 🪙 "+cost}
         </button>
       </div>
     `;
   }).join("");
 }
 
+
 function upgrade(key) {
   if (!upgrades.some(u=>u.key===key)) return;
-  if (data[key]>=10) return;
+  if (data[key]>=50) return;
   const cost = upgradeCost(data[key]);
   if (data.coins<cost) return;
   data.coins -= cost;
