@@ -1032,6 +1032,366 @@ drawObjects=function(){
   }
 };
 
+
+/* ==================================
+   CLOCK FALL V1.2
+   SPEED & COMBO UPDATE
+================================== */
+
+let combo = 0;
+let maxCombo = 0;
+let comboTimer = 0;
+let comboPop = 0;
+
+const COMBO_DURATION = 3;
+const COMBO_BONUS = 0.05;
+const MAX_COMBO_BONUS = 0.50;
+const SPEED_BOOST = 1.28;
+
+/* HUD 디자인 */
+
+const styleV12 = document.createElement("style");
+
+styleV12.textContent = `
+  #speed {
+    color: #83ddff;
+    font-size: 21px;
+    font-weight: 900;
+    text-align: right;
+  }
+
+  #speedLabel {
+    color: #a7c3db;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-align: right;
+  }
+
+  #timer {
+    color: #c5c9db;
+    font-size: 12px;
+    text-align: right;
+    margin-top: 3px;
+  }
+
+  #comboHUD {
+    text-align: center;
+    margin-top: 12px;
+    pointer-events: none;
+  }
+
+  #comboNumber {
+    color: #ffd15c;
+    font-size: 30px;
+    font-weight: 900;
+    font-style: italic;
+    text-shadow: 0 2px 5px #000,
+                 0 0 15px #ffb83388;
+  }
+
+  #comboBonus {
+    color: #ffe9ac;
+    font-size: 12px;
+    font-weight: bold;
+    margin-top: 3px;
+  }
+
+  #comboTrack {
+    width: 130px;
+    height: 5px;
+    border-radius: 10px;
+    background: #ffffff25;
+    margin: 7px auto;
+    overflow: hidden;
+  }
+
+  #comboBar {
+    height: 100%;
+    width: 100%;
+    border-radius: 10px;
+    background: linear-gradient(
+      90deg,#ff9233,#ffe15c
+    );
+  }
+
+  #comboHUD.combo-max #comboNumber {
+    color: #fff2a1;
+    text-shadow: 0 0 20px #ffb300;
+  }
+`;
+
+document.head.appendChild(styleV12);
+
+/* 속도 UI 오른쪽 상단 이동 */
+
+const speedBoxV12 = document.createElement("div");
+
+speedBoxV12.innerHTML =
+  '<div id="speedLabel">FALL SPEED</div>';
+
+speedBoxV12.appendChild($("speed"));
+speedBoxV12.appendChild($("timer"));
+
+document.querySelector(".stats")
+  .appendChild(speedBoxV12);
+
+/* 콤보 UI 생성 */
+
+const comboHUD = document.createElement("div");
+
+comboHUD.id = "comboHUD";
+comboHUD.style.display = "none";
+
+comboHUD.innerHTML = `
+  <div id="comboNumber">0 COMBO!</div>
+  <div id="comboBonus">+0% SCORE BONUS</div>
+  <div id="comboTrack">
+    <div id="comboBar"></div>
+  </div>
+`;
+
+$("hud").appendChild(comboHUD);
+
+/* 콤보 점수 배율 */
+
+function getComboBonus() {
+  return Math.min(
+    MAX_COMBO_BONUS,
+    Math.max(0,combo-1)*COMBO_BONUS
+  );
+}
+
+/* 게임 시작 시 콤보 초기화 */
+
+const startGameV12 = startGame;
+
+startGame = function() {
+  combo = 0;
+  maxCombo = 0;
+  comboTimer = 0;
+  comboPop = 0;
+
+  comboHUD.style.display = "none";
+
+  startGameV12();
+};
+
+/* 아이템 획득 및 콤보 */
+
+const collectV12 = collect;
+
+collect = function(o) {
+
+  if(o.type === "clock" ||
+     o.type === "gold") {
+
+    if(comboTimer > 0) {
+      combo++;
+    } else {
+      combo = 1;
+    }
+
+    comboTimer = COMBO_DURATION;
+    comboPop = 0.22;
+
+    maxCombo = Math.max(maxCombo,combo);
+
+    const beforeScore = score;
+
+    collectV12(o);
+
+    const earned = score-beforeScore;
+
+    const bonusScore = Math.round(
+      earned*getComboBonus()
+    );
+
+    score += bonusScore;
+
+    if(combo >= 2) {
+      burst(o.x,o.y,"#ffcf55");
+    }
+
+    return;
+  }
+
+  collectV12(o);
+};
+
+/* 속도 및 콤보 업데이트 */
+
+update = function(dt) {
+
+  elapsed += dt;
+
+  fever = Math.max(0,fever-dt);
+  invincible = Math.max(0,invincible-dt);
+  shake = Math.max(0,shake-dt);
+  flash = Math.max(0,flash-dt);
+
+  comboTimer = Math.max(0,comboTimer-dt);
+  comboPop = Math.max(0,comboPop-dt);
+
+  if(comboTimer <= 0) {
+    combo = 0;
+  }
+
+  // 초기 속도 28% 증가
+  // 시간이 지날수록 점차 가속
+
+  speed = SPEED_BOOST * (
+    1 + 3.5 * (
+      1-Math.exp(-elapsed/180)
+    )
+  );
+
+  const actualSpeed =
+    speed*(fever>0?1.8:1);
+
+  const worldSpeed = 250*actualSpeed;
+
+  if(fever <= 0) {
+    hp -= 3*dt;
+  }
+
+  // 좌우 이동
+
+  const dir =
+    Number(keys.right)-Number(keys.left);
+
+  player.x += dir*390*dt;
+
+  player.x = Math.max(
+    48,Math.min(W-48,player.x)
+  );
+
+  player.tilt +=
+    (dir*.28-player.tilt)*
+    Math.min(1,dt*12);
+
+  // 배경 및 아이템 이동
+
+  scroll += worldSpeed*dt;
+
+  spawnTimer -= dt;
+  rockTimer -= dt;
+
+  if(spawnTimer <= 0) {
+    spawnItems();
+
+    spawnTimer =
+      .9/Math.sqrt(actualSpeed);
+  }
+
+  if(rockTimer <= 0) {
+    spawn("rock",randomX());
+
+    rockTimer = Math.max(
+      .35,1.5/speed
+    );
+  }
+
+  // 충돌 검사
+
+  objects = objects.filter(o => {
+
+    const oldY = o.y;
+
+    o.y -= worldSpeed*dt;
+
+    const dx = o.x-player.x;
+
+    const nearestY = Math.max(
+      o.y,Math.min(oldY,player.y)
+    );
+
+    const dy = nearestY-player.y;
+
+    const radius =
+      o.type==="rock"?36:32;
+
+    if(Math.hypot(dx,dy)<radius) {
+      collect(o);
+      return false;
+    }
+
+    return o.y>-70;
+  });
+
+  // 파티클
+
+  particles = particles.filter(p => {
+
+    p.x += p.vx*dt;
+    p.y += p.vy*dt;
+    p.life -= dt;
+
+    return p.life>0;
+  });
+
+  // 게임오버
+
+  if(hp<=0) {
+    hp=0;
+    updateHUD();
+    finishGame();
+    return;
+  }
+
+  updateHUD();
+};
+
+/* HUD 실시간 갱신 */
+
+const updateHUDV12 = updateHUD;
+
+updateHUD = function() {
+
+  updateHUDV12();
+
+  if(combo>=2 && comboTimer>0) {
+
+    comboHUD.style.display="block";
+
+    $("comboNumber").textContent =
+      combo+" COMBO!";
+
+    $("comboBonus").textContent =
+      "+"+Math.round(getComboBonus()*100)+
+      "% SCORE BONUS";
+
+    $("comboBar").style.width =
+      (comboTimer/COMBO_DURATION*100)+"%";
+
+    $("comboNumber").style.transform =
+      "scale("+(1+comboPop*.8)+")";
+
+    comboHUD.classList.toggle(
+      "combo-max",
+      combo>=11
+    );
+
+  } else {
+    comboHUD.style.display="none";
+  }
+};
+
+/* 게임오버 최대 콤보 표시 */
+
+const finishGameV12 = finishGame;
+
+finishGame = function() {
+
+  if(!playing) return;
+
+  finishGameV12();
+
+  $("resultTime").textContent +=
+    " | 최대 콤보: "+maxCombo;
+
+  comboHUD.style.display="none";
+};
+
   
 openMenu();
 requestAnimationFrame(loop);
