@@ -2442,6 +2442,439 @@ document.addEventListener(
   protectAuthInput,
   true
 );  
+
+/* ==================================
+   V1.5 GLOBAL RANKING SYSTEM
+================================== */
+
+const rankingStyle = document.createElement("style");
+
+rankingStyle.textContent = `
+  #rankingScreen {
+    position:fixed;
+    inset:0;
+    z-index:9990;
+    background:#090b15f5;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:15px;
+    box-sizing:border-box;
+  }
+
+  .ranking-card {
+    width:100%;
+    max-width:460px;
+    max-height:90dvh;
+    background:#151827;
+    border:1px solid #36394c;
+    border-radius:20px;
+    padding:20px;
+    color:white;
+    display:flex;
+    flex-direction:column;
+    box-sizing:border-box;
+  }
+
+  #rankingList {
+    overflow-y:auto;
+    min-height:0;
+    flex:1;
+    margin:12px 0;
+  }
+
+  .ranking-row {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    background:#242739;
+    padding:14px 10px;
+    border-radius:9px;
+    margin-bottom:6px;
+  }
+
+  .ranking-rank {
+    width:42px;
+    text-align:center;
+    color:#aeb1c4;
+    font-weight:bold;
+  }
+
+  .ranking-name {
+    flex:1;
+    min-width:0;
+    overflow-wrap:anywhere;
+    font-weight:bold;
+    font-size:14px;
+  }
+
+  .ranking-title {
+    color:#ffda65;
+    font-size:10px;
+    text-shadow:0 0 8px #ffb30088;
+    margin-bottom:3px;
+  }
+
+  .ranking-score {
+    color:#ffdf8c;
+    font-weight:bold;
+    font-size:14px;
+  }
+
+  .ranking-empty {
+    color:#74798f;
+  }
+
+  #rankingPodium {
+    display:flex;
+    align-items:flex-end;
+    gap:8px;
+    margin:20px 0 10px;
+  }
+
+  .podium-player {
+    flex:1;
+    min-width:0;
+    text-align:center;
+    overflow-wrap:anywhere;
+  }
+
+  .podium-block {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:8px 8px 0 0;
+    font-size:25px;
+    font-weight:900;
+    margin-top:10px;
+  }
+
+  .ranking-button {
+    width:100%;
+    border:0;
+    border-radius:10px;
+    padding:13px;
+    background:#7652dc;
+    color:white;
+    font-weight:bold;
+    font-size:15px;
+    cursor:pointer;
+  }
+`;
+
+document.head.appendChild(rankingStyle);
+
+const rankingScreen = document.createElement("div");
+
+rankingScreen.id = "rankingScreen";
+
+rankingScreen.innerHTML = `
+  <div class="ranking-card">
+
+    <h2 style="
+      text-align:center;
+      margin:0;
+      color:#ffda85;
+    ">🏆 GLOBAL RANKING</h2>
+
+    <p style="
+      text-align:center;
+      color:#969aaf;
+      font-size:12px;
+      margin:8px 0;
+    ">전 세계 최고 기록 TOP 100</p>
+
+    <div id="rankingPodium"></div>
+
+    <div id="rankingStatus" style="
+      color:#aeb1c4;
+      text-align:center;
+      font-size:12px;
+    "></div>
+
+    <div id="rankingList"></div>
+
+    <button
+      id="refreshRanking"
+      class="ranking-button"
+      style="
+        background:#292d42;
+        margin-bottom:8px;
+      "
+    >↻ 새로고침</button>
+
+    <button
+      id="closeRanking"
+      class="ranking-button"
+    >돌아가기</button>
+
+  </div>
+`;
+
+document.body.appendChild(rankingScreen);
+
+/* 안전한 닉네임 표시 */
+
+function rankingEscape(value){
+
+  const div = document.createElement("div");
+
+  div.textContent = String(value ?? "");
+
+  return div.innerHTML;
+}
+
+/* 시상대 및 TOP 100 생성 */
+
+function renderRanking(records){
+
+  const rankMap = new Map();
+
+  for(const record of records){
+
+    rankMap.set(
+      Number(record.rank),
+      record
+    );
+  }
+
+  const podium = document.getElementById(
+    "rankingPodium"
+  );
+
+  podium.innerHTML = "";
+
+  const podiumSettings = [
+    {
+      rank:2,
+      medal:"🥈",
+      color:"#727b8e",
+      height:48
+    },
+    {
+      rank:1,
+      medal:"🥇",
+      color:"#b18a32",
+      height:75
+    },
+    {
+      rank:3,
+      medal:"🥉",
+      color:"#9b6342",
+      height:32
+    }
+  ];
+
+  for(const p of podiumSettings){
+
+    const record = rankMap.get(p.rank);
+
+    const nickname = record
+      ?rankingEscape(record.nickname)
+      :"비어 있음";
+
+    const scoreText = record
+      ?Number(record.best_score).toLocaleString()
+      :"기록 없음";
+
+    const title = record?.equipped_title
+      ==="시계부엉이"
+      ?'<div class="ranking-title">✦ 시계부엉이 ✦</div>'
+      :"";
+
+    podium.innerHTML += `
+      <div class="podium-player">
+
+        <div style="font-size:32px">
+          ${p.medal}
+        </div>
+
+        ${title}
+
+        <div style="
+          font-size:13px;
+          font-weight:bold;
+        ">${nickname}</div>
+
+        <div style="
+          font-size:12px;
+          color:#ffdf8c;
+          margin-top:5px;
+        ">${scoreText}</div>
+
+        <div class="podium-block" style="
+          background:${p.color};
+          height:${p.height}px;
+        ">${p.rank}</div>
+
+      </div>
+    `;
+  }
+
+  const list = document.getElementById(
+    "rankingList"
+  );
+
+  list.innerHTML = "";
+
+  for(let rank=4;rank<=100;rank++){
+
+    const record = rankMap.get(rank);
+
+    const title = record?.equipped_title
+      ==="시계부엉이"
+      ?'<div class="ranking-title">✦ 시계부엉이 ✦</div>'
+      :"";
+
+    list.innerHTML += `
+      <div class="ranking-row">
+
+        <div class="ranking-rank">
+          ${rank}위
+        </div>
+
+        <div class="ranking-name ${
+          record?"":"ranking-empty"
+        }">
+
+          ${title}
+
+          ${
+            record
+            ?rankingEscape(record.nickname)
+            :"비어 있음"
+          }
+
+        </div>
+
+        <div class="ranking-score ${
+          record?"":"ranking-empty"
+        }">
+
+          ${
+            record
+            ?Number(
+              record.best_score
+            ).toLocaleString()
+            :"—"
+          }
+
+        </div>
+
+      </div>
+    `;
+  }
+}
+
+/* Supabase 랭킹 불러오기 */
+
+async function loadRanking(){
+
+  const status = document.getElementById(
+    "rankingStatus"
+  );
+
+  const refresh = document.getElementById(
+    "refreshRanking"
+  );
+
+  if(refresh.disabled) return;
+
+  refresh.disabled = true;
+
+  status.textContent = "랭킹 불러오는 중...";
+
+  try{
+
+    const {data,error} = await authClient.rpc(
+      "get_leaderboard"
+    );
+
+    if(error) throw error;
+
+    renderRanking(data || []);
+
+    status.textContent =
+      "TOP 100 등록 기록: "+
+      (data?.length || 0)+"명";
+
+  }catch(error){
+
+    status.textContent =
+      "랭킹을 불러오지 못했습니다.";
+
+    console.error(error);
+
+  }finally{
+
+    refresh.disabled = false;
+  }
+}
+
+/* 랭킹 메뉴 열기 */
+
+function openRanking(){
+
+  rankingScreen.style.display = "flex";
+
+  loadRanking();
+}
+
+document.getElementById(
+  "refreshRanking"
+).onclick = loadRanking;
+
+document.getElementById(
+  "closeRanking"
+).onclick = function(){
+
+  rankingScreen.style.display = "none";
+};
+
+/* 메인 화면 랭킹 버튼 추가 */
+
+function installRankingButton(){
+
+  if(document.getElementById(
+    "rankingMenuBtn"
+  )) return;
+
+  const titleButton = document.getElementById(
+    "titleMenuBtn"
+  );
+
+  if(!titleButton) return;
+
+  const rankingButton =
+    titleButton.cloneNode(false);
+
+  rankingButton.id = "rankingMenuBtn";
+
+  rankingButton.removeAttribute("onclick");
+
+  rankingButton.textContent = "🏆 랭킹";
+
+  rankingButton.onclick = openRanking;
+
+  rankingButton.style.marginTop = "10px";
+
+  titleButton.insertAdjacentElement(
+    "afterend",
+    rankingButton
+  );
+}
+
+const rankingOpenMenuOriginal = openMenu;
+
+openMenu = function(){
+
+  rankingOpenMenuOriginal();
+
+  installRankingButton();
+};
+
+installRankingButton();
+
 openMenu();
 requestAnimationFrame(loop);
 </script>
