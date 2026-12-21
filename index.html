@@ -2416,7 +2416,32 @@ async function initializeAuth(){
 }
 
 initializeAuth();
-  
+/* 로그인 입력창 키보드 충돌 방지 */
+
+function protectAuthInput(e){
+
+  const target = e.target;
+
+  if(
+    target instanceof HTMLElement &&
+    target.closest("#authScreen") &&
+    target.matches("input, textarea")
+  ){
+    e.stopPropagation();
+  }
+}
+
+document.addEventListener(
+  "keydown",
+  protectAuthInput,
+  true
+);
+
+document.addEventListener(
+  "keyup",
+  protectAuthInput,
+  true
+);  
 openMenu();
 requestAnimationFrame(loop);
 </script>
