@@ -1,0 +1,734 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>CLOCK FALL</title>
+<style>
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  margin: 0;
+  background: #090b15;
+  color: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+#game {
+  position: relative;
+  width: min(100vw, 460px, 62dvh);
+  aspect-ratio: 460 / 740;
+  overflow: hidden;
+  background: #18243a;
+  border: 1px solid #41445c;
+  border-radius: 18px;
+  box-shadow: 0 0 60px #6550b52a;
+  touch-action: none;
+}
+canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: 16px;
+  background: linear-gradient(#090b15ee, transparent);
+  pointer-events: none;
+}
+.stats {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+#score {
+  font-size: 26px;
+  font-weight: 900;
+  color: #ffe18a;
+}
+#hpBox {
+  height: 17px;
+  background: #382334;
+  border: 2px solid #ffffff35;
+  border-radius: 20px;
+  overflow: hidden;
+}
+#hpBar {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg,#ff4757,#ff9c72);
+  transition: width .1s;
+}
+#hpText {
+  text-align: center;
+  font-size: 12px;
+  margin-top: 5px;
+}
+#buff {
+  color: #ffe26b;
+  text-align: center;
+  font-weight: bold;
+  margin-top: 10px;
+}
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 25px;
+  background: #090b15e8;
+  backdrop-filter: blur(8px);
+  z-index: 10;
+}
+.hidden {
+  display: none !important;
+}
+h1 {
+  font-size: 43px;
+  margin: 12px 0;
+  color: #ffe096;
+  text-shadow: 0 0 25px #ffcc6655;
+  font-style: italic;
+}
+h2 {
+  font-size: 30px;
+}
+p {
+  color: #a9adc7;
+  text-align: center;
+  line-height: 1.6;
+}
+button {
+  width: 100%;
+  padding: 15px;
+  margin: 6px 0;
+  border: none;
+  border-radius: 12px;
+  background: #292c43;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:hover {
+  filter: brightness(1.2);
+}
+.primary {
+  background: linear-gradient(135deg,#7951e8,#a374ff);
+}
+.panel {
+  width: 100%;
+  background: #1d2033;
+  border: 1px solid #ffffff15;
+  border-radius: 14px;
+  padding: 18px;
+  margin: 12px 0;
+  text-align: center;
+}
+#finalScore {
+  font-size: 42px;
+  color: #ffe096;
+  font-weight: 900;
+}
+#controls {
+  position: absolute;
+  bottom: 18px;
+  left: 0;
+  width: 100%;
+  display: flex;
+  justify-content: space-around;
+}
+#controls button {
+  width: 32%;
+  font-size: 26px;
+  background: #10142588;
+  border: 1px solid #ffffff33;
+  user-select: none;
+  touch-action: none;
+}
+.small {
+  font-size: 12px;
+  color: #9c9fb8;
+}
+</style>
+</head>
+<body>
+
+<div id="game">
+  <canvas id="canvas" width="460" height="740"></canvas>
+
+  <div id="hud">
+    <div class="stats">
+      <div>
+        <div class="small">SCORE</div>
+        <div id="score">0</div>
+      </div>
+      <div id="speed">×1.00</div>
+      <div id="timer">00:00</div>
+    </div>
+    <div id="hpBox">
+      <div id="hpBar"></div>
+    </div>
+    <div id="hpText">100 / 100</div>
+    <div id="buff"></div>
+  </div>
+
+  <div id="controls">
+    <button id="left">◀</button>
+    <button id="right">▶</button>
+  </div>
+
+  <div id="menu" class="screen">
+    <div style="font-size:65px">🦉</div>
+    <div class="small">ENDLESS ARCADE</div>
+    <h1>CLOCK FALL</h1>
+    <p>시간을 모아 최고 기록에 도전하세요.</p>
+
+    <div class="panel">
+      <div class="small">최고 기록</div>
+      <h2 id="bestScore">0</h2>
+      🪙 <span id="coinText">0</span>
+    </div>
+
+    <button class="primary" onclick="startGame()">
+      ▶ 게임 시작
+    </button>
+    <button onclick="openShop()">⬆ 능력치 강화</button>
+
+    <p class="small">
+      A / D 또는 방향키로 이동<br>
+      🕐 점수 · 🦉 광폭 모드 · 🐨 체력 회복
+    </p>
+  </div>
+
+  <div id="shop" class="screen hidden">
+    <h2>능력치 강화</h2>
+    <div class="panel">
+      🪙 <span id="shopCoins">0</span>
+    </div>
+    <div id="upgradeList" style="width:100%"></div>
+    <button onclick="openMenu()">돌아가기</button>
+  </div>
+
+  <div id="over" class="screen hidden">
+    <h2>GAME OVER</h2>
+    <div class="panel">
+      <div class="small">최종 점수</div>
+      <div id="finalScore">0</div>
+      <p id="resultTime"></p>
+      <p id="reward"></p>
+    </div>
+    <button class="primary" onclick="startGame()">
+      다시 도전
+    </button>
+    <button onclick="openShop()">능력치 강화</button>
+    <button onclick="openMenu()">메인 메뉴</button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const canvas = $("canvas");
+const ctx = canvas.getContext("2d");
+const W = 460;
+const H = 740;
+
+let data = {
+  coins: 0,
+  best: 0,
+  health: 0,
+  multiplier: 0,
+  drop: 0
+};
+
+try {
+  const saved = JSON.parse(localStorage.getItem("clockfall_v1"));
+  if (saved) data = {...data, ...saved};
+} catch(e) {}
+
+function save() {
+  try {
+    localStorage.setItem("clockfall_v1", JSON.stringify(data));
+  } catch(e) {}
+}
+
+let playing = false;
+let hp = 100;
+let maxHp = 100;
+let score = 0;
+let elapsed = 0;
+let speed = 1;
+let fever = 0;
+let invincible = 0;
+let spawnTimer = 0;
+let rockTimer = 0;
+let scroll = 0;
+let shake = 0;
+let flash = 0;
+let last = performance.now();
+
+let player = {x:230,y:300,tilt:0};
+let objects = [];
+let particles = [];
+let keys = {left:false,right:false};
+
+function hideScreens() {
+  ["menu","shop","over"].forEach(id =>
+    $(id).classList.add("hidden")
+  );
+}
+
+function openMenu() {
+  playing = false;
+  hideScreens();
+  $("menu").classList.remove("hidden");
+  $("bestScore").textContent = data.best.toLocaleString();
+  $("coinText").textContent = data.coins.toLocaleString();
+}
+
+function startGame() {
+  hideScreens();
+  maxHp = 100 + data.health * 10;
+  hp = maxHp;
+  score = 0;
+  elapsed = 0;
+  speed = 1;
+  fever = 0;
+  invincible = 0;
+  spawnTimer = 0;
+  rockTimer = 0;
+  scroll = 0;
+  shake = 0;
+  flash = 0;
+  objects = [];
+  particles = [];
+  player = {x:230,y:300,tilt:0};
+  keys.left = false;
+  keys.right = false;
+  last = performance.now();
+  playing = true;
+  updateHUD();
+}
+
+function upgradeCost(level) {
+  return Math.round(30 * Math.pow(1.43, level));
+}
+
+const upgrades = [
+  {key:"health",name:"❤️ 최대 체력"},
+  {key:"multiplier",name:"⭐ 점수 배율"},
+  {key:"drop",name:"🦉 특수 아이템 등장률"}
+];
+
+function openShop() {
+  playing = false;
+  hideScreens();
+  $("shop").classList.remove("hidden");
+  $("shopCoins").textContent = data.coins;
+  $("upgradeList").innerHTML = upgrades.map(u => {
+    const lv = data[u.key];
+    const cost = upgradeCost(lv);
+    return `
+      <div class="panel" style="padding:10px;margin:8px 0">
+        <b>${u.name}</b>
+        <p style="margin:5px">LV. ${lv} / 10</p>
+        <button onclick="upgrade('${u.key}')"
+          ${lv>=10 || data.coins<cost ? "disabled style='opacity:.45'" : ""}>
+          ${lv>=10 ? "MAX" : "강화 · 🪙 "+cost}
+        </button>
+      </div>
+    `;
+  }).join("");
+}
+
+function upgrade(key) {
+  if (!upgrades.some(u=>u.key===key)) return;
+  if (data[key]>=10) return;
+  const cost = upgradeCost(data[key]);
+  if (data.coins<cost) return;
+  data.coins -= cost;
+  data[key]++;
+  save();
+  openShop();
+}
+
+function finishGame() {
+  if (!playing) return;
+  playing = false;
+  const coins = Math.floor(score/100);
+  data.coins += coins;
+  data.best = Math.max(data.best,score);
+  save();
+  hideScreens();
+  $("over").classList.remove("hidden");
+  $("finalScore").textContent = score.toLocaleString();
+  $("reward").textContent = "🪙 +" + coins + " 코인 획득";
+  $("resultTime").textContent =
+    "생존 시간: " + Math.floor(elapsed) + "초";
+}
+
+function randomX() {
+  return 65 + Math.random() * 330;
+}
+
+function spawn(type,x,y=H+30) {
+  objects.push({type,x,y});
+}
+
+function spawnItems() {
+  const r = Math.random();
+  const bonus = 1 + data.drop * 0.1;
+  if (r < 0.05 * bonus) {
+    spawn("owl",randomX());
+  } else if (r < 0.15 * bonus) {
+    spawn("koala",randomX());
+  } else if (r < 0.15 * bonus + 0.10) {
+    spawn("gold",randomX());
+  } else {
+    const x = randomX();
+    for(let i=0;i<3;i++) {
+      spawn("clock",x,H+30+i*48);
+    }
+  }
+}
+
+function burst(x,y,color) {
+  for(let i=0;i<12;i++) {
+    particles.push({
+      x,y,
+      vx:(Math.random()-.5)*220,
+      vy:(Math.random()-.5)*220,
+      life:.5,
+      color
+    });
+  }
+}
+
+function collect(o) {
+  const mult = (1+data.multiplier*.2)*(fever>0?2:1);
+
+  if(o.type==="clock" || o.type==="gold") {
+    score += Math.round((o.type==="gold"?500:100)*mult);
+    burst(o.x,o.y,"#ffe078");
+  }
+
+  if(o.type==="owl") {
+    fever = 5;
+    burst(o.x,o.y,"#fff4a3");
+  }
+
+  if(o.type==="koala") {
+    hp = Math.min(maxHp,hp+20);
+    burst(o.x,o.y,"#6affaa");
+  }
+
+  if(o.type==="rock") {
+    if(fever>0) {
+      burst(o.x,o.y,"#ffcf75");
+    } else if(invincible<=0) {
+      hp -= 15;
+      invincible = .8;
+      shake = .25;
+      flash = .18;
+      burst(o.x,o.y,"#ff6262");
+    }
+  }
+}
+
+function update(dt) {
+  elapsed += dt;
+  fever = Math.max(0,fever-dt);
+  invincible = Math.max(0,invincible-dt);
+  shake = Math.max(0,shake-dt);
+  flash = Math.max(0,flash-dt);
+
+  // 점차 빨라지지만 극후반에는 가속 폭 감소
+  speed = 1 + 3.5 * (1-Math.exp(-elapsed/180));
+
+  const actualSpeed = speed*(fever>0?1.8:1);
+  const worldSpeed = 250*actualSpeed;
+
+  if(fever<=0) hp -= 3*dt;
+
+  let dir = Number(keys.right)-Number(keys.left);
+  player.x += dir*360*dt;
+  player.x = Math.max(48,Math.min(W-48,player.x));
+  player.tilt += (dir*.28-player.tilt)*Math.min(1,dt*12);
+
+  scroll += worldSpeed*dt;
+  spawnTimer -= dt;
+  rockTimer -= dt;
+
+  if(spawnTimer<=0) {
+    spawnItems();
+    spawnTimer = .9/Math.sqrt(actualSpeed);
+  }
+
+  if(rockTimer<=0) {
+    spawn("rock",randomX());
+    rockTimer = Math.max(.35,1.5/speed);
+  }
+
+  objects = objects.filter(o => {
+    o.y -= worldSpeed*dt;
+
+    const dx = o.x-player.x;
+    const dy = o.y-player.y;
+    const radius = o.type==="rock"?36:32;
+
+    if(Math.hypot(dx,dy)<radius) {
+      collect(o);
+      return false;
+    }
+
+    return o.y>-70;
+  });
+
+  particles = particles.filter(p => {
+    p.x += p.vx*dt;
+    p.y += p.vy*dt;
+    p.life -= dt;
+    return p.life>0;
+  });
+
+  if(hp<=0) {
+    hp=0;
+    updateHUD();
+    finishGame();
+    return;
+  }
+
+  updateHUD();
+}
+
+function updateHUD() {
+  $("score").textContent = score.toLocaleString();
+  $("hpBar").style.width = (hp/maxHp*100)+"%";
+  $("hpText").textContent = Math.ceil(hp)+" / "+maxHp;
+  $("speed").textContent =
+    "×"+(speed*(fever>0?1.8:1)).toFixed(2);
+
+  const m = Math.floor(elapsed/60);
+  const s = Math.floor(elapsed%60);
+  $("timer").textContent =
+    String(m).padStart(2,"0")+":"+
+    String(s).padStart(2,"0");
+
+  $("buff").textContent = fever>0
+    ? "🔥 FEVER ×2 · "+fever.toFixed(1)+"초"
+    : "";
+}
+
+function drawBackground() {
+  const gradient = ctx.createLinearGradient(0,0,0,H);
+  gradient.addColorStop(0,"#142039");
+  gradient.addColorStop(1,"#54768c");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0,0,W,H);
+
+  // 절벽과 배경 스크롤
+  for(let i=0;i<10;i++) {
+    const y = i*100-(scroll*.65%100);
+    const edge = 22+Math.sin(i*2.1+Math.floor(scroll*.65/100)*2.1)*12;
+
+    ctx.fillStyle = "#303c49";
+    ctx.fillRect(0,y,edge+18,102);
+    ctx.fillRect(W-edge-18,y,edge+18,102);
+
+    ctx.fillStyle = "#455462";
+    ctx.fillRect(0,y,edge,4);
+    ctx.fillRect(W-edge,y,edge,4);
+  }
+
+  ctx.strokeStyle = fever>0
+    ? "#ffe9a477" : "#ffffff22";
+
+  ctx.lineWidth = fever>0?3:1.5;
+
+  for(let i=0;i<24;i++) {
+    const x = 45+(i*79)%370;
+    const y = ((i*137-scroll*1.4)%900+900)%900-100;
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.lineTo(x,y+25+speed*14+(fever>0?60:0));
+    ctx.stroke();
+  }
+}
+
+function drawPlayer() {
+  ctx.save();
+  ctx.translate(player.x,player.y);
+  ctx.rotate(Math.PI+player.tilt);
+
+  if(fever>0) {
+    ctx.shadowColor="#ffd65a";
+    ctx.shadowBlur=28;
+    ctx.fillStyle="#ffe06655";
+    ctx.beginPath();
+    ctx.ellipse(0,0,35,49,0,0,Math.PI*2);
+    ctx.fill();
+    ctx.shadowBlur=0;
+  }
+
+  if(invincible>0 && Math.floor(invincible*15)%2) {
+    ctx.globalAlpha=.35;
+  }
+
+  // 가상의 임시 캐릭터
+  ctx.strokeStyle="#20273a";
+  ctx.lineWidth=12;
+  ctx.lineCap="round";
+
+  const swing=Math.sin(elapsed*13)*5;
+
+  ctx.beginPath();
+  ctx.moveTo(-8,12);
+  ctx.lineTo(-15+swing,36);
+  ctx.moveTo(8,12);
+  ctx.lineTo(15-swing,36);
+  ctx.stroke();
+
+  ctx.strokeStyle="#8fb5f5";
+  ctx.lineWidth=9;
+  ctx.beginPath();
+  ctx.moveTo(-12,-6);
+  ctx.lineTo(-26,12+swing);
+  ctx.moveTo(12,-6);
+  ctx.lineTo(26,12-swing);
+  ctx.stroke();
+
+  ctx.fillStyle="#648de0";
+  ctx.fillRect(-14,-12,28,30);
+
+  ctx.fillStyle="#f3c6a0";
+  ctx.beginPath();
+  ctx.arc(0,-23,15,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle="#29242c";
+  ctx.beginPath();
+  ctx.arc(0,-27,15,Math.PI,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillRect(-7,-23,3,3);
+  ctx.fillRect(4,-23,3,3);
+
+  ctx.restore();
+}
+
+function drawObjects() {
+  const emoji = {
+    clock:"🕐",
+    gold:"⏱️",
+    owl:"🦉",
+    koala:"🐨",
+    rock:"🪨"
+  };
+
+  ctx.textAlign="center";
+  ctx.textBaseline="middle";
+
+  for(const o of objects) {
+    ctx.save();
+
+    if(o.type==="owl" || o.type==="gold") {
+      ctx.shadowColor="#ffd96c";
+      ctx.shadowBlur=18;
+    }
+
+    ctx.font=o.type==="rock"?"42px Arial":"32px Arial";
+    ctx.fillText(emoji[o.type],o.x,o.y);
+    ctx.restore();
+  }
+}
+
+function draw() {
+  ctx.save();
+
+  if(shake>0) {
+    ctx.translate(
+      (Math.random()-.5)*10,
+      (Math.random()-.5)*10
+    );
+  }
+
+  drawBackground();
+  drawObjects();
+  drawPlayer();
+
+  for(const p of particles) {
+    ctx.globalAlpha=p.life/.5;
+    ctx.fillStyle=p.color;
+    ctx.fillRect(p.x,p.y,4,4);
+  }
+
+  ctx.globalAlpha=1;
+
+  if(flash>0) {
+    ctx.fillStyle="rgba(255,40,50,.2)";
+    ctx.fillRect(0,0,W,H);
+  }
+
+  ctx.restore();
+}
+
+function loop(now) {
+  const dt=Math.min((now-last)/1000,.04);
+  last=now;
+
+  if(playing) update(dt);
+  draw();
+
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener("keydown",e=>{
+  if(["ArrowLeft","ArrowRight","KeyA","KeyD"].includes(e.code)) {
+    e.preventDefault();
+  }
+  if(e.code==="ArrowLeft" || e.code==="KeyA") keys.left=true;
+  if(e.code==="ArrowRight" || e.code==="KeyD") keys.right=true;
+});
+
+window.addEventListener("keyup",e=>{
+  if(e.code==="ArrowLeft" || e.code==="KeyA") keys.left=false;
+  if(e.code==="ArrowRight" || e.code==="KeyD") keys.right=false;
+});
+
+window.addEventListener("blur",()=>{
+  keys.left=false;
+  keys.right=false;
+});
+
+["left","right"].forEach(dir=>{
+  const btn=$(dir);
+
+  btn.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    btn.setPointerCapture(e.pointerId);
+    keys[dir]=true;
+  });
+
+  ["pointerup","pointercancel","lostpointercapture"].forEach(event=>{
+    btn.addEventListener(event,()=>keys[dir]=false);
+  });
+});
+
+openMenu();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
