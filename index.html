@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>운지러쉬</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 * {
   box-sizing: border-box;
@@ -165,6 +166,7 @@ button:hover {
 }
 </style>
 </head>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <body>
 
 <div id="game">
@@ -1813,6 +1815,607 @@ collect = function(o){
     score += bonus;
   }
 };
+
+/* ==================================
+   V1.4 LOGIN & REGISTER SYSTEM
+================================== */
+
+const SUPABASE_URL =
+  "https://abuabviidpbhvizqojtb.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_v255jDT4dyFH0HJ8Ecl5DA_reELXFwa";
+
+const authClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let currentUser = null;
+let playerNickname = "";
+let authMode = "home";
+
+/* 로그인 화면 디자인 */
+
+const authStyle = document.createElement("style");
+
+authStyle.textContent = `
+  #authScreen {
+    position:fixed;
+    inset:0;
+    z-index:99999;
+    background:#0c0e19;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    overflow:auto;
+    box-sizing:border-box;
+  }
+
+  .auth-card {
+    width:100%;
+    max-width:410px;
+    padding:30px;
+    background:#151827;
+    border:1px solid #35394b;
+    border-radius:22px;
+    color:white;
+    text-align:center;
+    box-sizing:border-box;
+  }
+
+  .auth-card input {
+    display:block;
+    width:100%;
+    box-sizing:border-box;
+    background:#222638;
+    border:1px solid #41465d;
+    border-radius:10px;
+    color:white;
+    padding:15px;
+    margin:12px 0;
+    font-size:15px;
+    outline:none;
+  }
+
+  .auth-card input:focus {
+    border-color:#a079ff;
+  }
+
+  .auth-card button {
+    width:100%;
+    padding:15px;
+    border:0;
+    border-radius:11px;
+    margin-top:10px;
+    background:#292d42;
+    color:white;
+    font-size:15px;
+    font-weight:bold;
+    cursor:pointer;
+  }
+
+  .auth-card button.primary {
+    background:linear-gradient(
+      90deg,#7049db,#a575ff
+    );
+  }
+
+  .auth-card button:disabled {
+    opacity:.5;
+    cursor:wait;
+  }
+
+  #authMessage {
+    color:#ff8585;
+    font-size:13px;
+    margin-top:15px;
+    overflow-wrap:anywhere;
+  }
+
+  #playerAccountBar {
+    position:fixed;
+    top:12px;
+    right:12px;
+    z-index:100;
+    padding:10px;
+    background:#151827ee;
+    border:1px solid #36394c;
+    border-radius:12px;
+    text-align:center;
+    color:white;
+    font-size:13px;
+    display:none;
+  }
+
+  #accountTitle {
+    color:#ffda65;
+    font-size:12px;
+    font-weight:bold;
+    text-shadow:0 0 10px #ffb30088;
+  }
+
+  #accountLogout {
+    margin-top:6px;
+    background:#292d42;
+    color:white;
+    border:0;
+    border-radius:6px;
+    padding:6px 12px;
+    cursor:pointer;
+  }
+`;
+
+document.head.appendChild(authStyle);
+
+/* 로그인 화면 생성 */
+
+const authScreen = document.createElement("div");
+
+authScreen.id = "authScreen";
+
+document.body.appendChild(authScreen);
+
+const accountBar = document.createElement("div");
+
+accountBar.id = "playerAccountBar";
+
+accountBar.innerHTML = `
+  <div id="accountTitle"></div>
+  <div id="accountNickname"></div>
+  <button id="accountLogout">로그아웃</button>
+`;
+
+document.body.appendChild(accountBar);
+
+function renderAuth(mode="home"){
+
+  authMode = mode;
+
+  let content = "";
+
+  if(mode==="home"){
+
+    content = `
+      <button class="primary" id="guestBtn">
+        ▶ 게스트 플레이
+      </button>
+
+      <button id="loginBtn">
+        로그인
+      </button>
+
+      <button id="registerBtn">
+        회원가입
+      </button>
+
+      <p style="
+        color:#969aaf;
+        font-size:12px;
+        margin-top:20px;
+      ">
+        로그인하고 나만의 기록을 남겨보세요.
+      </p>
+    `;
+
+  }else if(mode==="guest"){
+
+    content = `
+      <h3>게스트 플레이</h3>
+
+      <input
+        id="authNickname"
+        placeholder="닉네임 입력"
+        maxlength="12"
+        autocomplete="off"
+      >
+
+      <button class="primary" id="authSubmit">
+        게임 시작
+      </button>
+
+      <button id="authBack">돌아가기</button>
+    `;
+
+  }else{
+
+    const registering = mode==="register";
+
+    content = `
+      <h3>${
+        registering?"회원가입":"로그인"
+      }</h3>
+
+      <input
+        id="authUsername"
+        placeholder="아이디"
+        maxlength="16"
+        autocomplete="username"
+      >
+
+      <input
+        id="authPassword"
+        type="password"
+        placeholder="비밀번호"
+        autocomplete="${
+          registering
+          ?"new-password"
+          :"current-password"
+        }"
+      >
+
+      ${
+        registering?`
+          <input
+            id="authPasswordCheck"
+            type="password"
+            placeholder="비밀번호 확인"
+            autocomplete="new-password"
+          >
+
+          <input
+            id="authNickname"
+            placeholder="게임 닉네임"
+            maxlength="12"
+          >
+        `:""
+      }
+
+      <button class="primary" id="authSubmit">
+        ${registering?"가입하기":"로그인"}
+      </button>
+
+      <button id="authBack">돌아가기</button>
+    `;
+  }
+
+  authScreen.innerHTML = `
+    <div class="auth-card">
+
+      <div style="font-size:55px">🦉</div>
+
+      <h1 style="
+        color:#ffda85;
+        font-style:italic;
+        font-size:32px;
+        margin:10px 0;
+      ">${escapeAuthText(document.title)}</h1>
+
+      <p style="
+        color:#969aaf;
+        font-size:13px;
+        margin-bottom:25px;
+      ">
+        시간을 모아 최고 기록에 도전하세요.
+      </p>
+
+      ${content}
+
+      <div id="authMessage"></div>
+    </div>
+  `;
+
+  const bind = (id,fn)=>{
+    const el = document.getElementById(id);
+    if(el) el.onclick = fn;
+  };
+
+  bind("guestBtn",()=>renderAuth("guest"));
+  bind("loginBtn",()=>renderAuth("login"));
+  bind("registerBtn",()=>renderAuth("register"));
+  bind("authBack",()=>renderAuth("home"));
+  bind("authSubmit",submitAuth);
+
+  authScreen.querySelectorAll("input")
+    .forEach(el=>{
+      el.addEventListener("keydown",e=>{
+        if(e.key==="Enter"){
+          e.preventDefault();
+          submitAuth();
+        }
+      });
+    });
+}
+
+function escapeAuthText(value){
+  const el = document.createElement("div");
+  el.textContent = value;
+  return el.innerHTML;
+}
+
+function authValue(id){
+  return document.getElementById(id)?.value || "";
+}
+
+function authError(message){
+  const el = document.getElementById("authMessage");
+  if(el) el.textContent = message;
+}
+
+/* 내부 로그인 식별자 */
+
+function usernameToEmail(username){
+  return username+"@clock-fall.example.com";
+}
+
+/* 회원 정보 불러오기 */
+
+async function loadPlayerProfile(user){
+
+  const {data,error} = await authClient
+    .from("player_profiles")
+    .select("nickname,username")
+    .eq("id",user.id)
+    .single();
+
+  if(error) throw error;
+
+  return data;
+}
+
+/* 로그인 및 회원가입 */
+
+async function submitAuth(){
+
+  const button = document.getElementById(
+    "authSubmit"
+  );
+
+  if(!button || button.disabled) return;
+
+  button.disabled = true;
+
+  try{
+
+    if(authMode==="guest"){
+
+      const nickname =
+        authValue("authNickname").trim();
+
+      if(nickname.length<2 || nickname.length>12){
+        throw new Error(
+          "닉네임은 2~12자로 입력해주세요."
+        );
+      }
+
+      currentUser = null;
+
+      localStorage.setItem(
+        "clockfall_guest_nickname",
+        nickname
+      );
+
+      enterGame(nickname);
+
+      return;
+    }
+
+    const username =
+      authValue("authUsername")
+      .trim().toLowerCase();
+
+    const password =
+      authValue("authPassword");
+
+    if(!/^[a-z0-9]{4,16}$/.test(username)){
+      throw new Error(
+        "아이디는 영문·숫자 4~16자로 입력해주세요."
+      );
+    }
+
+    if(password.length<6){
+      throw new Error(
+        "비밀번호는 최소 6자 이상이어야 합니다."
+      );
+    }
+
+    if(authMode==="register"){
+
+      const nickname =
+        authValue("authNickname").trim();
+
+      if(password!==authValue("authPasswordCheck")){
+        throw new Error(
+          "비밀번호가 일치하지 않습니다."
+        );
+      }
+
+      if(nickname.length<2 || nickname.length>12){
+        throw new Error(
+          "닉네임은 2~12자로 입력해주세요."
+        );
+      }
+
+      const {data,error} =
+        await authClient.auth.signUp({
+
+          email:usernameToEmail(username),
+          password:password,
+
+          options:{
+            data:{
+              username:username,
+              nickname:nickname
+            }
+          }
+        });
+
+      if(error) throw error;
+
+      if(!data.session){
+        renderAuth("login");
+        authError("가입 후 로그인해주세요.");
+        return;
+      }
+
+      currentUser = data.session.user;
+
+    }else{
+
+      const {data,error} =
+        await authClient.auth.signInWithPassword({
+
+          email:usernameToEmail(username),
+          password:password
+
+        });
+
+      if(error) throw error;
+
+      currentUser = data.user;
+    }
+
+    const profile =
+      await loadPlayerProfile(currentUser);
+
+    enterGame(profile.nickname);
+
+  }catch(error){
+
+    let message = error.message || "오류 발생";
+
+    if(message.includes("Invalid login")){
+      message = "아이디 또는 비밀번호가 틀렸습니다.";
+    }
+
+    if(message.includes("already registered")){
+      message = "이미 사용 중인 아이디입니다.";
+    }
+
+    authError(message);
+
+  }finally{
+
+    button.disabled = false;
+  }
+}
+
+/* 게임 메인 화면 입장 */
+
+function enterGame(nickname){
+
+  playerNickname = nickname;
+
+  authScreen.style.display = "none";
+
+  accountBar.style.display = "block";
+
+  document.getElementById(
+    "accountNickname"
+  ).textContent =
+    nickname+(currentUser?"":" (게스트)");
+
+  document.getElementById(
+    "accountLogout"
+  ).textContent =
+    currentUser?"로그아웃":"계정 선택";
+
+  updateAccountTitle();
+
+  openMenu();
+}
+
+/* 닉네임 위 칭호 표시 */
+
+function updateAccountTitle(){
+
+  const unlocked = localStorage.getItem(
+    "clockfall_secret_title"
+  )==="true";
+
+  const equipped = localStorage.getItem(
+    "clockfall_equipped_title"
+  );
+
+  document.getElementById(
+    "accountTitle"
+  ).textContent =
+    unlocked && equipped==="시계부엉이"
+    ?"✦ 시계부엉이 ✦":"";
+}
+
+const titleRenderAuthOriginal = renderTitleMenu;
+
+renderTitleMenu = function(){
+
+  titleRenderAuthOriginal();
+
+  const preview = document.getElementById(
+    "titlePreview"
+  );
+
+  if(preview && preview.nextElementSibling){
+    preview.nextElementSibling.textContent =
+      playerNickname || "Player";
+  }
+
+  updateAccountTitle();
+};
+
+/* 로그아웃 */
+
+document.getElementById(
+  "accountLogout"
+).onclick = async function(){
+
+  if(typeof playing!=="undefined" && playing){
+    alert("게임이 끝난 후 이용해주세요.");
+    return;
+  }
+
+  if(currentUser){
+
+    const {error} =
+      await authClient.auth.signOut();
+
+    if(error){
+      alert(error.message);
+      return;
+    }
+  }
+
+  currentUser = null;
+  playerNickname = "";
+
+  accountBar.style.display = "none";
+  authScreen.style.display = "flex";
+
+  renderAuth("home");
+};
+
+/* 자동 로그인 */
+
+async function initializeAuth(){
+
+  renderAuth("home");
+
+  try{
+
+    const {data,error} =
+      await authClient.auth.getSession();
+
+    if(error) throw error;
+
+    if(data.session){
+
+      currentUser = data.session.user;
+
+      const profile =
+        await loadPlayerProfile(currentUser);
+
+      enterGame(profile.nickname);
+    }
+
+  }catch(error){
+
+    currentUser = null;
+
+    authError("자동 로그인 실패. 다시 로그인해주세요.");
+  }
+}
+
+initializeAuth();
   
 openMenu();
 requestAnimationFrame(loop);
