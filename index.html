@@ -1523,6 +1523,245 @@ function refreshSecretTitle(){
 }
 
 refreshSecretTitle();
+
+/* TITLE INVENTORY MENU */
+
+let equippedTitle = localStorage.getItem(
+  "clockfall_equipped_title"
+) || "";
+
+const titleMenu = document.createElement("div");
+
+titleMenu.style.cssText = `
+  position:fixed;
+  inset:0;
+  background:#090b13ee;
+  z-index:1000;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+`;
+
+titleMenu.innerHTML = `
+  <div style="
+    width:100%;
+    max-width:410px;
+    background:#151827;
+    border:1px solid #36394c;
+    border-radius:20px;
+    padding:24px;
+    color:white;
+    box-sizing:border-box;
+  ">
+    <h2 style="text-align:center;margin:0">
+      🏆 칭호 보관함
+    </h2>
+
+    <p id="titleCount" style="
+      text-align:center;
+      color:#999fb5;
+      font-size:13px;
+    "></p>
+
+    <div id="titleList"></div>
+
+    <div style="
+      margin-top:25px;
+      text-align:center;
+      padding:20px;
+      background:#10121e;
+      border-radius:12px;
+    ">
+      <div style="
+        color:#999fb5;
+        font-size:12px;
+        margin-bottom:12px;
+      ">닉네임 미리보기</div>
+
+      <div id="titlePreview" style="
+        color:#ffda65;
+        font-weight:bold;
+        text-shadow:0 0 12px #ffb30088;
+      "></div>
+
+      <div style="
+        font-size:20px;
+        font-weight:bold;
+      ">Player123</div>
+    </div>
+
+    <button id="closeTitleMenu" style="
+      width:100%;
+      padding:15px;
+      margin-top:20px;
+      background:#7652dc;
+      color:white;
+      border:0;
+      border-radius:10px;
+      font-size:16px;
+      font-weight:bold;
+      cursor:pointer;
+    ">돌아가기</button>
+  </div>
+`;
+
+document.body.appendChild(titleMenu);
+
+function renderTitleMenu(){
+
+  const unlocked = localStorage.getItem(
+    "clockfall_secret_title"
+  ) === "true";
+
+  document.getElementById(
+    "titleCount"
+  ).textContent =
+    "보유 칭호 "+(unlocked?1:0)+" / 1";
+
+  const list = document.getElementById(
+    "titleList"
+  );
+
+  if(unlocked){
+
+    list.innerHTML = `
+      <div style="
+        background:#242739;
+        border:1px solid #bda052;
+        padding:18px;
+        border-radius:12px;
+      ">
+        <div style="
+          font-size:32px;
+          text-align:center;
+        ">🦉</div>
+
+        <h3 style="
+          color:#ffda65;
+          text-align:center;
+          margin:8px 0;
+        ">✦ 시계부엉이 ✦</h3>
+
+        <p style="
+          color:#aeb1c4;
+          font-size:12px;
+          text-align:center;
+        ">숨겨진 이스터에그 칭호</p>
+
+        <button id="equipSecretTitle" style="
+          width:100%;
+          padding:12px;
+          border:0;
+          border-radius:8px;
+          background:${
+            equippedTitle==="시계부엉이"
+            ?"#44485c":"#b18a32"
+          };
+          color:white;
+          font-weight:bold;
+          cursor:pointer;
+        ">${
+          equippedTitle==="시계부엉이"
+          ?"장착 해제":"칭호 장착"
+        }</button>
+      </div>
+    `;
+
+    document.getElementById(
+      "equipSecretTitle"
+    ).onclick = function(){
+
+      equippedTitle =
+        equippedTitle==="시계부엉이"
+        ?"":"시계부엉이";
+
+      localStorage.setItem(
+        "clockfall_equipped_title",
+        equippedTitle
+      );
+
+      renderTitleMenu();
+    };
+
+  }else{
+
+    list.innerHTML = `
+      <div style="
+        background:#242739;
+        padding:25px;
+        border-radius:12px;
+        text-align:center;
+      ">
+        <div style="font-size:32px">🔒</div>
+        <h3>???</h3>
+        <p style="
+          color:#969aaf;
+          font-size:13px;
+        ">숨겨진 조건을 달성하세요.</p>
+      </div>
+    `;
+  }
+
+  document.getElementById(
+    "titlePreview"
+  ).textContent =
+    unlocked && equippedTitle==="시계부엉이"
+    ?"✦ 시계부엉이 ✦":"";
+}
+
+function openTitleMenu(){
+  renderTitleMenu();
+  titleMenu.style.display="flex";
+}
+
+document.getElementById(
+  "closeTitleMenu"
+).onclick=function(){
+  titleMenu.style.display="none";
+};
+
+/* 메인 화면 칭호 버튼 추가 */
+
+function installTitleButton(){
+
+  if(document.getElementById("titleMenuBtn")){
+    return;
+  }
+
+  const buttons = Array.from(
+    document.querySelectorAll("button")
+  );
+
+  const upgradeButton = buttons.find(
+    b=>b.textContent.includes("능력치 강화")
+  );
+
+  if(!upgradeButton) return;
+
+  const titleButton =
+    upgradeButton.cloneNode(false);
+
+  titleButton.id="titleMenuBtn";
+  titleButton.removeAttribute("onclick");
+  titleButton.textContent="🏆 칭호";
+  titleButton.onclick=openTitleMenu;
+
+  titleButton.style.marginTop="10px";
+
+  upgradeButton.insertAdjacentElement(
+    "afterend",titleButton
+  );
+}
+
+const openMenuTitleOriginal = openMenu;
+
+openMenu=function(){
+  openMenuTitleOriginal();
+  installTitleButton();
+};
+
+installTitleButton();
   
 openMenu();
 requestAnimationFrame(loop);
