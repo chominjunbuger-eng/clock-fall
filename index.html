@@ -727,6 +727,312 @@ window.addEventListener("blur",()=>{
   });
 });
 
+
+/* CLOCK FALL V1.1 UPDATE */
+
+function oval(x,y,rx,ry,color) {
+  ctx.fillStyle=color;
+  ctx.beginPath();
+  ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+  ctx.fill();
+}
+
+function line(points,color,width=2) {
+  ctx.strokeStyle=color;
+  ctx.lineWidth=width;
+  ctx.lineCap="round";
+  ctx.lineJoin="round";
+  ctx.beginPath();
+  ctx.moveTo(...points[0]);
+  for(let i=1;i<points.length;i++){
+    ctx.lineTo(...points[i]);
+  }
+  ctx.stroke();
+}
+
+function shape(points,color) {
+  ctx.fillStyle=color;
+  ctx.beginPath();
+  ctx.moveTo(...points[0]);
+  for(let i=1;i<points.length;i++){
+    ctx.lineTo(...points[i]);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawHeroFace() {
+  oval(-23,-29,5,8,"#d4a17b");
+  oval(23,-29,5,8,"#d4a17b");
+  oval(0,-32,24,28,"#dfb18b");
+
+  ctx.fillStyle="#252629";
+  ctx.beginPath();
+  ctx.moveTo(-24,-31);
+  ctx.bezierCurveTo(-35,-65,6,-72,24,-52);
+  ctx.lineTo(24,-31);
+  ctx.lineTo(17,-48);
+  ctx.quadraticCurveTo(0,-54,-18,-43);
+  ctx.closePath();
+  ctx.fill();
+
+  line([[-19,-53],[-8,-61],[7,-62],[17,-56]],"#48494a",2);
+  line([[-16,-57],[-4,-64],[11,-61]],"#393a3c",1.5);
+
+  line([[-18,-37],[-12,-40],[-5,-37]],"#48372d",2.8);
+  line([[5,-37],[12,-40],[18,-37]],"#48372d",2.8);
+
+  oval(-12,-32,5,2.8,"#f4e6d7");
+  oval(12,-32,5,2.8,"#f4e6d7");
+  oval(-12,-32,2.2,2.5,"#302820");
+  oval(12,-32,2.2,2.5,"#302820");
+
+  line([[0,-31],[-3,-23],[3,-22]],"#b78465",1.5);
+  line([[-20,-28],[-16,-26]],"#b78465",1.2);
+  line([[20,-28],[16,-26]],"#b78465",1.2);
+  line([[-15,-22],[-18,-17]],"#b78465",1.2);
+  line([[15,-22],[18,-17]],"#b78465",1.2);
+
+  ctx.strokeStyle="#8e5947";
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(-11,-15);
+  ctx.quadraticCurveTo(0,-9,11,-16);
+  ctx.stroke();
+}
+
+drawPlayer=function(){
+  ctx.save();
+  ctx.translate(player.x,player.y);
+  ctx.rotate(Math.PI+player.tilt);
+  ctx.scale(.75,.75);
+
+  if(fever>0){
+    ctx.shadowColor="#ffdc55";
+    ctx.shadowBlur=35;
+    oval(0,0,43,67,"#ffe06655");
+    ctx.shadowBlur=0;
+  }
+
+  if(invincible>0 && Math.floor(invincible*15)%2){
+    ctx.globalAlpha=.35;
+  }
+
+  const swing=Math.sin(elapsed*13)*6;
+
+  line([[-10,23],[-17+swing,54]],"#20232b",15);
+  line([[10,23],[17-swing,54]],"#20232b",15);
+
+  line([[-17+swing,54],[-23+swing,57]],"#121318",10);
+  line([[17-swing,54],[23-swing,57]],"#121318",10);
+
+  line([[-18,-3],[-34,20+swing]],"#30323a",13);
+  line([[18,-3],[34,20-swing]],"#30323a",13);
+
+  oval(-34,20+swing,6,7,"#dbad88");
+  oval(34,20-swing,6,7,"#dbad88");
+
+  shape([
+    [-20,-10],[20,-10],[23,29],[-23,29]
+  ],"#292c34");
+
+  shape([
+    [-12,-10],[0,18],[12,-10]
+  ],"#f5f0e8");
+
+  shape([
+    [0,-5],[5,2],[2,20],[-4,20],[-5,2]
+  ],"#bca16b");
+
+  line([[-13,-8],[-5,14],[-14,23]],"#454750",2);
+  line([[13,-8],[5,14],[14,23]],"#454750",2);
+
+  drawHeroFace();
+  ctx.restore();
+};
+
+/* 얼굴형 방해 캐릭터 */
+
+function drawEnemyFace(x,y){
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(.9,.9);
+
+  oval(-25,0,5,8,"#d5ab8d");
+  oval(25,0,5,8,"#d5ab8d");
+  oval(0,0,26,30,"#e2b99a");
+
+  ctx.fillStyle="#77787b";
+  ctx.beginPath();
+  ctx.moveTo(-25,-4);
+  ctx.bezierCurveTo(-35,-34,-7,-42,15,-33);
+  ctx.quadraticCurveTo(30,-28,27,-10);
+  ctx.lineTo(25,-3);
+  ctx.lineTo(17,-22);
+  ctx.quadraticCurveTo(-5,-16,-23,-22);
+  ctx.closePath();
+  ctx.fill();
+
+  line([[-21,-26],[-9,-34],[4,-35],[15,-29]],"#b5b5b7",2);
+  line([[-20,-30],[-5,-37],[10,-33]],"#969699",2);
+
+  line([[-20,-12],[-12,-15],[-5,-12]],"#716052",2);
+  line([[5,-12],[12,-15],[20,-12]],"#716052",2);
+
+  ctx.strokeStyle="#686461";
+  ctx.lineWidth=1.7;
+
+  ctx.beginPath();
+  ctx.ellipse(-12,-5,11,8,0,0,Math.PI*2);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.ellipse(12,-5,11,8,0,0,Math.PI*2);
+  ctx.stroke();
+
+  line([[-1,-5],[1,-5]],"#686461",2);
+
+  oval(-12,-5,2.5,2.5,"#302a28");
+  oval(12,-5,2.5,2.5,"#302a28");
+
+  line([[0,-3],[-3,6],[3,7]],"#b58a70",1.5);
+
+  ctx.fillStyle="#8e5947";
+  ctx.beginPath();
+  ctx.moveTo(-12,12);
+  ctx.quadraticCurveTo(0,26,12,12);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle="#fff5e8";
+  ctx.beginPath();
+  ctx.moveTo(-10,13);
+  ctx.quadraticCurveTo(0,21,10,13);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/* 손목시계 */
+
+function drawWatch(x,y,gold){
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(.3);
+
+  if(gold){
+    ctx.shadowColor="#ffcc33";
+    ctx.shadowBlur=20;
+  }
+
+  ctx.fillStyle=gold?"#d5a527":"#805638";
+  ctx.fillRect(-7,-23,14,46);
+
+  ctx.shadowBlur=0;
+
+  for(let i=-19;i<=19;i+=6){
+    ctx.fillStyle=gold?"#f8dc76":"#aa7952";
+    ctx.fillRect(-5,i,10,2);
+  }
+
+  oval(0,0,15,15,gold?"#ffda48":"#c6a15a");
+  oval(0,0,11,11,"#fff2d1");
+
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;
+    oval(Math.sin(a)*8,Math.cos(a)*8,.8,.8,"#6b5635");
+  }
+
+  line([[0,-7],[0,0],[6,3]],"#493b2c",2);
+  oval(0,0,1.8,1.8,"#493b2c");
+
+  ctx.restore();
+}
+
+/* 바위 */
+
+function drawRock(x,y){
+  ctx.save();
+  ctx.translate(x,y);
+
+  shape([
+    [-23,-6],[-12,-22],[8,-25],
+    [23,-9],[20,14],[2,23],[-20,13]
+  ],"#777c85");
+
+  shape([
+    [-23,-6],[-12,-22],[8,-25],
+    [2,-7],[-10,2]
+  ],"#a0a5ae");
+
+  shape([
+    [2,-7],[23,-9],[20,14],[2,23]
+  ],"#505762");
+
+  line([[-12,-22],[-4,-10],[-10,2],[2,10]],"#626975",2);
+
+  ctx.restore();
+}
+
+/* 장애물 랜덤 등장 */
+
+const originalSpawnV11=spawn;
+
+spawn=function(type,x,y=H+30){
+  originalSpawnV11(type,x,y);
+
+  if(type==="rock"){
+    objects[objects.length-1].appearance=
+      Math.random()<.5?"face":"rock";
+  }
+};
+
+/* 아이템 및 장애물 그래픽 교체 */
+
+drawObjects=function(){
+  ctx.textAlign="center";
+  ctx.textBaseline="middle";
+
+  for(const o of objects){
+
+    if(o.type==="clock"){
+      drawWatch(o.x,o.y,false);
+    }
+
+    else if(o.type==="gold"){
+      drawWatch(o.x,o.y,true);
+    }
+
+    else if(o.type==="rock"){
+      if(o.appearance==="face"){
+        drawEnemyFace(o.x,o.y);
+      }else{
+        drawRock(o.x,o.y);
+      }
+    }
+
+    else if(o.type==="owl"){
+      ctx.save();
+      ctx.shadowColor="#ffda55";
+      ctx.shadowBlur=20;
+      ctx.font="36px Arial";
+      ctx.fillText("🦉",o.x,o.y);
+      ctx.restore();
+    }
+
+    else if(o.type==="koala"){
+      ctx.save();
+      ctx.shadowColor="#70ffaa";
+      ctx.shadowBlur=15;
+      ctx.font="34px Arial";
+      ctx.fillText("🐨",o.x,o.y);
+      ctx.restore();
+    }
+  }
+};
+
+  
 openMenu();
 requestAnimationFrame(loop);
 </script>
